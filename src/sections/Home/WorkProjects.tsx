@@ -41,7 +41,7 @@ export default function WorkProjects({ visible, isNight }: { visible: boolean; i
                 <span className="mt-3 text-xs opacity-75">Kobe, Japan</span>
               </div>
               <div>
-                <p className="mb-1 text-sm font-medium text-emerald-700 dark:text-emerald-300" style={{ color: isNight ? '#a7f3d0' : '#166534' }}>Completed · Client website</p>
+                <p className="mb-1 text-sm font-medium text-emerald-700 dark:text-emerald-300" style={{ color: isNight ? '#a7f3d0' : '#166534' }}>Completed</p>
                 <h2 className="text-xl sm:text-2xl">Win International Ltd.</h2>
                 <p className="mt-2 text-sm leading-relaxed sm:text-base">A bilingual corporate website for a Japanese export company specializing in used vehicles, industrial machinery and other goods. The project presents its product categories, international shipping and packing services, and enquiry information in a responsive layout.</p>
                 <div className="mt-3 flex flex-wrap gap-2 text-xs sm:text-sm">

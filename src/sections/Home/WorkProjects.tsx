@@ -21,7 +21,7 @@ export default function WorkProjects({ visible, isNight }: { visible: boolean; i
       <div className={`pointer-events-auto max-h-[62dvh] overflow-y-auto rounded-2xl border px-5 py-4 shadow-xl backdrop-blur-md sm:px-7 sm:py-5 ${panel}`}>
         <div className="mb-4 flex flex-wrap items-center justify-center gap-3 sm:justify-between">
           <div role="tablist" aria-label="Project type" className={`flex gap-1 rounded-full p-1 ${isNight ? 'bg-white/10' : 'bg-slate-200/65'}`}>
-            {([['completed', 'Completed Work'], ['demos', 'Demos']] as const).map(([id, label]) => (
+            {([['completed', 'My Work'], ['demos', 'Demos']] as const).map(([id, label]) => (
               <button key={id} type="button" role="tab" id={`work-tab-${id}`} aria-selected={tab === id} aria-controls={`work-panel-${id}`}
                 onClick={() => setTab(id)}
                 className={`rounded-full px-4 py-2 text-sm transition-colors sm:text-base ${tab === id ? (isNight ? 'bg-[#e6d4b5] text-slate-900' : 'bg-slate-700 text-white') : 'opacity-80 hover:opacity-100'}`}>

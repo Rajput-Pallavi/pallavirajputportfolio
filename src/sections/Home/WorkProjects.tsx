@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { restaurants, route, heroPhoto } from '../../demos/restaurants/data'
 
 const demos = [
   ['Apex Global Motors', 'Luxury automobile export website.', '/demo/automobile', 'from-slate-400 to-slate-700'],
@@ -53,7 +54,8 @@ export default function WorkProjects({ visible, isNight }: { visible: boolean; i
             </article>
           </div>
         ) : (
-          <div role="tabpanel" id="work-panel-demos" aria-labelledby="work-tab-demos" className="grid gap-5 sm:grid-cols-3">
+          <div role="tabpanel" id="work-panel-demos" aria-labelledby="work-tab-demos" className="space-y-6">
+            <div className="grid gap-5 sm:grid-cols-3">
             {demos.map(([name, description, href, gradient]) => (
               <article key={name} className="text-center">
                 {href !== '/demo/ai' ? <img src={href === '/demo/automobile' ? '/apex/road.jpg' : '/aurelia/hero.jpg'} alt={href === '/demo/automobile' ? 'Silver Lamborghini Aventador' : 'Modern residence with a pool'} loading="lazy" className="mx-auto aspect-video w-full max-w-56 rounded-md object-cover object-[center_70%]" />
@@ -63,6 +65,22 @@ export default function WorkProjects({ visible, isNight }: { visible: boolean; i
                 <a href={href} target="_blank" rel="noreferrer" className="mt-2 inline-block underline decoration-current/40 underline-offset-4">View Demo</a>
               </article>
             ))}
+            </div>
+            <section className="border-t border-current/20 pt-5" aria-label="Restaurant & Hospitality">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div><h2 className="text-lg font-semibold">Restaurant &amp; Hospitality</h2><p className="text-xs opacity-75" lang="ja">飲食店・ホスピタリティ</p></div>
+                <a href="/demo/restaurants" className="text-sm underline underline-offset-4" target="_blank" rel="noreferrer">View collection ↗</a>
+              </div>
+              <div className="grid gap-5 sm:grid-cols-3">
+                {restaurants.map(r => <article key={r.id} className="text-center">
+                  <a href={route(r.id)} target="_blank" rel="noreferrer"><img src={heroPhoto(r)} alt={r.name + ' restaurant preview'} loading="lazy" className="mx-auto aspect-video w-full max-w-56 rounded-md object-cover" /></a>
+                  <p className="mt-2 text-xs opacity-75">{r.category[0]}</p>
+                  <h3 className="mt-1 text-lg">{r.name}</h3>
+                  <p className="mt-1 text-sm opacity-80">{r.id === 'izakaya' ? 'Traditional Japanese dining and charcoal grill.' : r.id === 'fine' ? 'Seasonal Kyoto-inspired tasting experience.' : 'North and South Indian dining in Japan.'}</p>
+                  <a href={route(r.id)} target="_blank" rel="noreferrer" className="mt-2 inline-block underline decoration-current/40 underline-offset-4">Live Demo ↗</a>
+                </article>)}
+              </div>
+            </section>
           </div>
         )}
       </div>

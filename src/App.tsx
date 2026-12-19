@@ -5,6 +5,10 @@ const demos = {
   '/demo/automobile': lazy(() => import('./demos/AutomobileDemo')),
   '/demo/real-estate': lazy(() => import('./demos/RealEstateDemo')),
   '/demo/ai': lazy(() => import('./demos/AiDemo')),
+  '/demo/restaurant-izakaya': lazy(() => import('./demos/restaurants/RestaurantDemo')),
+  '/demo/restaurant-fine': lazy(() => import('./demos/restaurants/RestaurantDemo')),
+  '/demo/restaurant-indian': lazy(() => import('./demos/restaurants/RestaurantDemo')),
+  '/demo/restaurants': lazy(() => import('./demos/restaurants/RestaurantDemo').then(m => ({default: m.RestaurantGallery}))),
 } as const
 
 export default function App() {

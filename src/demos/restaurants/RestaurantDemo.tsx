@@ -1,0 +1,83 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { restaurants, route, photo, heroPhoto, tr, type Restaurant, type Lang, type Dish } from './data'
+import './restaurant.css'
+
+const yen = (n: number) => '¥' + n.toLocaleString('ja-JP')
+const dateToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+const times = (r: Restaurant, date: string) => {
+  if (!date) return []
+  const day = new Date(date + 'T12:00:00').getDay()
+  if (r.id === 'izakaya' && day === 1 || r.id === 'fine' && [1,2].includes(day)) return []
+  return r.id === 'izakaya' ? ['17:00','17:30','18:00','18:30','19:00','19:30','20:00','20:30','21:00'] : r.id === 'fine' ? ['12:00','12:30','13:00','18:00','18:30','19:00','19:30'] : ['11:00','11:30','12:00','12:30','13:00','14:00','17:00','17:30','18:00','18:30','19:00','19:30','20:00']
+}
+const useLanguage = () => {
+  const [lang, setLang] = useState<Lang>(() => {try{return localStorage.getItem('proppyai-restaurant-lang') === 'ja' ? 'ja' : 'en'}catch{return 'en'}})
+  useEffect(() => { try{localStorage.setItem('proppyai-restaurant-lang',lang)}catch{/* Preview environments may restrict local storage. */}; document.documentElement.lang = lang; return () => { document.documentElement.lang = 'en' } },[lang])
+  return [lang,setLang] as const
+}
+function Brand({r,lang}:{r:Restaurant;lang:Lang}) {
+  return <a className="r-brand" href="#top" aria-label={r.name}><span className="r-mark" aria-hidden="true">P<span>✳</span></span><span><b>ProppyAI</b><small>{lang === 'ja' ? r.japanese.replace('プロッピーAI ','') : r.name.replace('ProppyAI ','')}</small></span></a>
+}
+function DishCard({dish,r,lang,onSelect,onAdd}:{dish:Dish;r:Restaurant;lang:Lang;onSelect:()=>void;onAdd:()=>void}) {
+  const t = (en:string,ja:string) => lang==='ja'?ja:en
+  return <article className="r-dish">
+    <button className="r-food-image" aria-label={t('View ','詳細：')+tr(dish.name,lang)} onClick={onSelect}><img loading="lazy" src={photo(r,dish.image)} alt={tr(dish.name,lang)} /><span>{t('View dish','料理を見る')} ↗</span></button>
+    <div className="r-dish-text"><div className="r-dish-title"><h3>{tr(dish.name,lang)}</h3><strong>{yen(dish.price)}</strong></div><p>{tr(dish.description,lang)}</p><div className="r-dish-bottom"><span className={'r-diet '+(dish.veg?'veg':'nonveg')}><i/>{dish.veg?t('Vegetarian','ベジタリアン'):t('Non-vegetarian','肉・魚使用')}</span>{r.id==='indian'&&<span className="r-heat" aria-label={t('Spice level ','辛さ ')+(dish.heat||0)}>{'●'.repeat(dish.heat||0)}{'○'.repeat(3-(dish.heat||0))}</span>}{r.id==='indian'&&<button className="r-add" onClick={onAdd}>{t('Add +','追加 +')}</button>}</div></div>
+  </article>
+}
+function Booking({r,lang}:{r:Restaurant;lang:Lang}) {
+  const t=(en:string,ja:string)=>lang==='ja'?ja:en
+  const [date,setDate]=useState(''),[time,setTime]=useState(''),[guests,setGuests]=useState('2'),[confirmation,setConfirmation]=useState<{name:string;date:string;time:string;guests:string}|null>(null)
+  function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();const data=new FormData(e.currentTarget);setConfirmation({name:String(data.get('name')),date,time,guests});}
+  return <section id="reserve" className="r-reserve r-section">
+    <div className="r-reserve-intro"><p className="r-kicker">{t('Reservations','ご予約')}</p><h2>{t('A table awaits.','お席をご用意します。')}</h2><p>{t('Try our reservation experience. This is a demonstration only; no real booking is made.','予約システムをお試しください。デモのため、実際の予約は行われません。')}</p><img loading="lazy" src={photo(r,2)} alt={t('Restaurant dining room','店内のダイニング')}/></div>
+    <form className="r-form" onSubmit={submit}><h3>{t('Book a table','お席のご予約')}</h3><p className="r-demo-notice">{t('Simulated booking · No data is sent','デモ予約・データは送信されません')}</p>
+      <div className="r-form-row"><label>{t('Date','日付')}<input required type="date" min={dateToday()} value={date} onChange={e=>{setDate(e.target.value);setTime('')}} /></label><label>{t('Time','時間')}<select required value={time} onChange={e=>setTime(e.target.value)}><option value="">{t('Select time','時間を選択')}</option>{times(r,date).map(s=><option key={s}>{s}</option>)}</select></label></div>
+      {date && times(r,date).length===0 && <p role="status" className="r-demo-notice">{t('Closed on this date. Please select another day.','定休日です。別の日付を選択してください。')}</p>}
+      <label>{t('Guests','人数')}<select value={guests} onChange={e=>setGuests(e.target.value)}>{Array.from({length:8},(_,i)=>i+1).map(g=><option value={g} key={g}>{g} {t(g===1?'guest':'guests','名')}</option>)}</select></label>
+      <label>{t('Name','お名前')}<input required name="name" autoComplete="name" placeholder={t('Your full name','お名前（フルネーム）')}/></label>
+      <div className="r-form-row"><label>{t('Email','メールアドレス')}<input required type="email" name="email" autoComplete="email" placeholder="name@example.com"/></label><label>{t('Phone','電話番号')}<input type="tel" name="phone" autoComplete="tel" placeholder="090-0000-0000"/></label></div>
+      <label>{t('Special requests','ご要望')}<textarea rows={3} name="requests" placeholder={t('Allergies, occasions, seating preferences…','アレルギー、お祝い、席のご希望など')}/></label>
+      <button className="r-primary" type="submit">{t('Preview reservation','予約内容を確認')} →</button>
+      {confirmation&&<div className="r-confirm" role="status"><b>{t('Demo reservation confirmed','デモ予約の確認が完了しました')}</b><p>{confirmation.name} · {confirmation.date} · {confirmation.time} · {confirmation.guests} {t('guests','名')}</p><p>{t('No actual booking was placed.','実際の予約は行われていません。')}</p><button type="button" onClick={()=>setConfirmation(null)}>{t('Close','閉じる')}</button></div>}
+    </form>
+  </section>
+}
+function Contact({r,lang}:{r:Restaurant;lang:Lang}) {
+  const [sent,setSent]=useState(false); const t=(en:string,ja:string)=>lang==='ja'?ja:en
+  return <section id="visit" className="r-section r-visit"><div><p className="r-kicker">{t('Visit us','アクセス')}</p><h2>{t('Find your table','アクセス・営業時間')}</h2><p>{tr(r.location,lang)}</p><h3>{t('Opening hours','営業時間')}</h3><p>{tr(r.hours,lang)}</p><div className="r-map" role="img" aria-label={t('Illustrative map placeholder','地図のデモ表示')}><div><span>◎</span><b>{r.name}</b><small>{t('Map integration placeholder','地図連携のプレースホルダー')}</small></div></div></div>
+    <form className="r-form r-contact" onSubmit={e=>{e.preventDefault();setSent(true)}}><h3>{t('Get in touch','お問い合わせ')}</h3><label>{t('Name','お名前')}<input required autoComplete="name" /></label><label>{t('Email','メールアドレス')}<input required type="email" autoComplete="email"/></label><label>{t('Message','メッセージ')}<textarea required rows={4}/></label><button className="r-primary" type="submit">{t('Preview enquiry','お問い合わせ内容を確認')} →</button>{sent&&<p role="status" className="r-confirm">{t('Demo enquiry received. No message has been sent.','デモのお問い合わせを確認しました。実際の送信は行われていません。')}</p>}</form>
+  </section>
+}
+export function RestaurantGallery() {
+  const [lang,setLang]=useLanguage(); const t=(en:string,ja:string)=>lang==='ja'?ja:en
+  useEffect(()=>{document.title='Restaurant & Hospitality Demos | ProppyAI'},[])
+  return <main className="r-gallery-page"><header><a href="/">← {t('Portfolio','ポートフォリオ')}</a><b>ProppyAI</b><button onClick={()=>setLang(lang==='en'?'ja':'en')}>{lang==='en'?'日本語':'English'}</button></header><div className="r-gallery-heading"><p>{t('DEMO COLLECTION','デモコレクション')}</p><h1>{t('Restaurant & Hospitality','飲食店・ホスピタリティ')}</h1><p>{t('Three complete restaurant concepts designed for Japan. Explore each experience.','日本の飲食店に向けた3つのデモサイトをご覧ください。')}</p></div><div className="r-collection">{restaurants.map(r=><article key={r.id}><a href={route(r.id)}><img src={heroPhoto(r)} alt={r.name}/></a><div><small>{tr(r.category,lang)}</small><h2>{r.name}</h2><p>{tr(r.blurb,lang)}</p><a href={route(r.id)}>{t('Live Demo','ライブデモ')} ↗</a></div></article>)}</div><p className="r-gallery-disclaimer">{t('Demonstration concepts only · Designed & Developed by ProppyAI','デモコンセプトのみ・Designed & Developed by ProppyAI')}</p></main>
+}
+export default function RestaurantDemo({routePath=location.pathname}:{routePath?:string}={}) {
+  const r=restaurants.find(x=>route(x.id)===routePath)||restaurants[0]
+  const [lang,setLang]=useLanguage(); const [category,setCategory]=useState(0),[diet,setDiet]=useState('all'),[mobile,setMobile]=useState(false),[selected,setSelected]=useState<Dish|null>(null),[cart,setCart]=useState<Record<number,number>>({}),[order,setOrder]=useState(false),[hero,setHero]=useState(2)
+  const dialog=useRef<HTMLDialogElement>(null); const stage=useRef<HTMLElement>(null); const t=(en:string,ja:string)=>lang==='ja'?ja:en
+  useEffect(()=>{document.title=r.name+' | '+tr(r.category,lang)+' · ProppyAI Demo';const meta=document.querySelector('meta[name="description"]')||document.head.appendChild(document.createElement('meta'));meta.setAttribute('name','description');meta.setAttribute('content',tr(r.blurb,lang));},[r,lang])
+  useEffect(()=>{const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduced)return;const timer=setInterval(()=>setHero(n=>n===2?1:2),8500);return()=>clearInterval(timer)},[])
+  useEffect(()=>{const el=stage.current;if(!el||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('r-visible');observer.unobserve(e.target)}}),{threshold:.12});el.querySelectorAll('.r-reveal').forEach(e=>observer.observe(e));return()=>observer.disconnect()},[])
+  const filtered=r.dishes.filter(d=>(category===0||d.category===category)&&(diet==='all'||(diet==='veg'?d.veg:!d.veg)))
+  const add=(dish:Dish)=>{setOrder(false);setCart(c=>({...c,[dish.image]:(c[dish.image]||0)+1}))}
+  const cartCount=Object.values(cart).reduce((a,b)=>a+b,0)
+  const cartTotal=r.dishes.reduce((n,d)=>n+d.price*(cart[d.image]||0),0)
+  const nav=[['#menu',t('Menu','メニュー')],['#story',t('Our story','私たちについて')],['#gallery',t('Gallery','ギャラリー')],['#visit',t('Visit','アクセス')]]
+  const menu=<section id="menu" className="r-section r-menu r-reveal"><div className="r-menu-head"><p className="r-kicker">{t('From our kitchen','こだわりの料理')}</p><h2>{r.id==='fine'?t('The seasonal table','季節の献立'):t('Explore the menu','メニューを見る')}</h2><p>{t('Sample menus and prices in Japanese yen.','デモ用メニュー・価格は税込の日本円表示です。')}</p></div><div className="r-menu-controls"><div className="r-categories" aria-label={t('Food categories','料理カテゴリー')}>{r.categories.map((c,i)=><button key={i} className={category===i?'active':''} aria-pressed={category===i} onClick={()=>setCategory(i)}>{tr(c,lang)}</button>)}</div>{r.id==='indian'&&<div className="r-filter" aria-label={t('Dietary filters','食事フィルター')}>{[['all',t('All dishes','すべて')],['veg',t('Vegetarian','ベジタリアン')],['nonveg',t('Non-vegetarian','肉・魚使用')]].map(([key,label])=><button key={key} aria-pressed={diet===key} className={diet===key?'active':''} onClick={()=>setDiet(key)}>{label}</button>)}</div>}</div><div className="r-menu-grid" key={category+'-'+diet}>{filtered.map(d=><DishCard key={d.image} dish={d} r={r} lang={lang} onSelect={()=>{setSelected(d);dialog.current?.showModal()}} onAdd={()=>add(d)}/>)}</div>{filtered.length===0&&<p>{t('No dishes match this selection.','該当する料理がありません。')}</p>}</section>
+  const story=<section id="story" className="r-section r-story r-reveal"><div className="r-story-photo"><img src={photo(r,3)} loading="lazy" alt={t('Chef in the kitchen','厨房で調理するシェフ')}/></div><div><p className="r-kicker">{t('Our philosophy','私たちのこだわり')}</p><h2>{r.id==='fine'?t('The art of hospitality','おもてなしの美学'):r.id==='indian'?t('Made with warmth','心を込めて'):t('Around the fire','炭火を囲んで')}</h2><p>{tr(r.about,lang)}</p><p>{tr(r.chef,lang)}</p><a className="r-textlink" href="#reserve">{t('Join us at the table','お席のご予約')} ↗</a></div></section>
+  return <main ref={stage} className={'restaurant '+r.theme} id="top">
+    <header className="r-nav"><Brand r={r} lang={lang}/><nav className={mobile?'r-links mobile-open':'r-links'} aria-label={t('Main navigation','メインナビゲーション')}>{nav.map(([href,label])=><a key={href} href={href} onClick={()=>setMobile(false)}>{label}</a>)}<a href="/demo/restaurants">{t('Demo gallery','デモ一覧')}</a></nav><div className="r-nav-actions"><button className="r-lang" onClick={()=>setLang(lang==='en'?'ja':'en')} aria-label={t('Switch to Japanese','英語に切り替える')}>{lang==='en'?'日本語':'EN'}</button><a className="r-nav-book" href="#reserve">{t('Reserve','ご予約')}</a><button className="r-hamburger" aria-expanded={mobile} aria-label={t('Toggle menu','メニューを開閉')} onClick={()=>setMobile(!mobile)}>{mobile?'✕':'☰'}</button></div></header>
+    <div className="r-hero"><div className="r-hero-photo">{[1,2].map(n=><img key={n} className={hero===n?'active':''} src={n===2?heroPhoto(r):photo(r,n)} alt={tr(r.gallery[n-1],lang)} fetchPriority={n===2?'high':'low'}/>)}</div><div className="r-hero-copy"><p className="r-kicker">{tr(r.category,lang)} · {t('Japan','日本')}</p><h1>{tr(r.slogan,lang)}</h1><p>{tr(r.blurb,lang)}</p><div className="r-hero-buttons"><a className="r-primary" href="#menu">{t('Explore menu','メニューを見る')} →</a><a className="r-secondary" href="#reserve">{t('Book a table','お席のご予約')}</a></div><p className="r-concept">{t('A ProppyAI demonstration concept · Not an operating restaurant','ProppyAIのデモコンセプト・実在の店舗ではありません')}</p></div><div className="r-hero-index"><button aria-label={t('Exterior photo','外観写真')} className={hero===1?'active':''} onClick={()=>setHero(1)}>01</button><button aria-label={t('Interior photo','店内写真')} className={hero===2?'active':''} onClick={()=>setHero(2)}>02</button></div></div>
+    {r.id==='fine'?<>{story}{menu}</>:<>{menu}{story}</>}
+    <section className="r-feature r-reveal"><img loading="lazy" src={photo(r,r.id==='fine'?9:r.id==='indian'?8:3)} alt={tr(r.special,lang)}/><div><p className="r-kicker">{t('A special experience','特別な体験')}</p><h2>{tr(r.special,lang)}</h2><p>{tr(r.specialText,lang)}</p><a className="r-primary" href={r.id==='indian'?'#takeaway':'#reserve'}>{r.id==='indian'?t('Try takeaway','お持ち帰りを試す'):t('Reserve a table','お席のご予約')} →</a></div></section>
+    {r.id==='indian'&&<section id="takeaway" className="r-section r-takeaway"><div><p className="r-kicker">{t('Takeaway demo','お持ち帰りデモ')}</p><h2>{t('Your order','ご注文内容')}</h2><p>{t('Add items from the menu. No payment or real order is submitted.','メニューから料理を追加してください。実際の決済や注文は行いません。')}</p></div><div className="r-order"><b>{cartCount} {t('items','品')} · {yen(cartTotal)}</b>{r.dishes.filter(d=>cart[d.image]).map(d=><div className="r-cart-row" key={d.image}><span>{tr(d.name,lang)}</span><button aria-label={t('Remove one','1品減らす')} onClick={()=>{setOrder(false);setCart(c=>({...c,[d.image]:Math.max(0,(c[d.image]||0)-1)}))}}>−</button><span>{cart[d.image]}</span><button aria-label={t('Add one','1品追加')} onClick={()=>add(d)}>+</button><strong>{yen(d.price*cart[d.image])}</strong></div>)}<button className="r-primary" disabled={!cartCount} onClick={()=>setOrder(true)}>{t('Preview takeaway order','注文内容を確認')} →</button>{order&&<p className="r-confirm" role="status">{t('Demo order confirmed. No payment or real order was placed.','デモ注文を確認しました。実際の決済や注文は行われていません。')}</p>}</div></section>}
+    <section id="gallery" className="r-section r-gallery r-reveal"><p className="r-kicker">{t('The atmosphere','店内の雰囲気')}</p><h2>{t('A place to linger','ゆったり過ごせる空間')}</h2><div>{r.gallery.map((copy,i)=><figure key={i}><img loading="lazy" src={photo(r,i+1)} alt={tr(copy,lang)}/><figcaption>{tr(copy,lang)}</figcaption></figure>)}</div></section>
+    <Booking r={r} lang={lang}/><Contact r={r} lang={lang}/>
+    <footer className="r-footer"><Brand r={r} lang={lang}/><p>{t('Demonstration concept, not an operating restaurant.','デモコンセプトであり、実在の店舗ではありません。')}</p><div><a href="/demo/restaurants">{t('Return to demo gallery','デモ一覧に戻る')} ↗</a><a href="/">{t('Portfolio','ポートフォリオ')}</a><span>{t('Instagram · demo placeholder','Instagram・デモ表示')}</span></div><small>Designed &amp; Developed by ProppyAI</small></footer>
+    <dialog ref={dialog} className="r-dialog" onClick={e=>{if(e.target===dialog.current)dialog.current?.close()}}>{selected&&<div><button className="r-close" autoFocus aria-label={t('Close','閉じる')} onClick={()=>dialog.current?.close()}>✕</button><img src={photo(r,selected.image)} alt={tr(selected.name,lang)}/><h2>{tr(selected.name,lang)}</h2><p>{tr(selected.description,lang)}</p><b>{yen(selected.price)}</b>{r.id==='indian'&&<button className="r-primary" onClick={()=>{add(selected);dialog.current?.close()}}>{t('Add to takeaway','お持ち帰りに追加')}</button>}</div>}</dialog>
+  </main>
+}
+

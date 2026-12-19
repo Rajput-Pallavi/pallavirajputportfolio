@@ -129,7 +129,7 @@ export default function SceneCanvas() {
                 </Html>
               }
             >
-              <KailashMountain />
+              <KailashMountain shivaProximity={shivaProximity} />
               <PallaviCharacter />
               <ShivaModel proximity={shivaProximity} />
             </Suspense>

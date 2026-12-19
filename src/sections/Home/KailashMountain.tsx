@@ -4,6 +4,7 @@ import {
   MathUtils, PlaneGeometry, RepeatWrapping, RGBAFormat, Vector3,
 } from 'three'
 import PortfolioDestinations from './PortfolioDestinations'
+import GangaWaterfall from './GangaWaterfall'
 import { JOURNEY_PATH_WAYPOINTS, resolveDestinations } from './journeyConfig'
 
 const { lerp, smoothstep } = MathUtils
@@ -217,7 +218,7 @@ function createRockTexture() {
   return texture
 }
 
-export default function KailashMountain() {
+export default function KailashMountain({ shivaProximity = 0 }: { shivaProximity?: number }) {
   const terrain = useMemo(createTerrain, [])
   const rockTexture = useMemo(createRockTexture, [])
   const journey = useMemo(createJourneyPath, [])
@@ -236,6 +237,7 @@ export default function KailashMountain() {
     <mesh geometry={outerTerrain} position={[0, -0.52, 0]} receiveShadow>
       <meshStandardMaterial color="#e7edf4" roughness={1} />
     </mesh>
+    <GangaWaterfall proximity={shivaProximity} heightAt={terrainHeight} road={journey.geometry} />
     <group name="kailash-mountain" userData={{ walkingPath: journey.walkingPath, journeyStops: journey.destinations }}>
       <mesh geometry={terrain} castShadow receiveShadow>
         <meshStandardMaterial vertexColors roughness={0.96} bumpMap={rockTexture} bumpScale={0.035} />
